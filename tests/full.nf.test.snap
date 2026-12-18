@@ -558,8 +558,6 @@
                 "sjdbList.out.tab:md5,b68c755904da66a73c30835811a7ec15",
                 "transcriptInfo.tab:md5,91991274eacab86dda6a04479ec873a3",
                 "versions.yml:md5,39cd253a717a85f96e4685e98744610a",
-                "all_samples.cis_results.tsv:md5,fce0f33da7682179d0503a28481db2d3",
-                "all_samples.trans_results.tsv:md5,330d36b05906a5731645a2eefaf63c5f",
                 "reference.filtered.gtf:md5,8ef2a641fedf89ea9c6e7f88d7e3111d",
                 "reference.filtered.lncrna.gtf:md5,224c03bd7bddcee9b9f53b8cf5c26444",
                 "reference.filtered.protein_coding.gtf:md5,003e62cf6356af36980dd441084c8bd8",
@@ -637,18 +635,6 @@
                 "UHR_Rep2_2.merged.fastq.gz:md5,0311fb4ad1824437e30799e6033089d7",
                 "UHR_Rep3_1.merged.fastq.gz:md5,39f43c109c6a77f48b968faec41c983f",
                 "UHR_Rep3_2.merged.fastq.gz:md5,7f7488198374d4091f50c09aab962ac6",
-                "HBR_Rep1_raw_1_fastqc.html:md5,bc3ee5f59f2834c31a40fc45ce6977b0",
-                "HBR_Rep1_raw_2_fastqc.html:md5,6caff722db4b39cb12866e1dace3bce7",
-                "HBR_Rep2_raw_1_fastqc.html:md5,486392993c902a7eacb0d98935b83a31",
-                "HBR_Rep2_raw_2_fastqc.html:md5,0e559612f0deda9c0b347f8a177dbeab",
-                "HBR_Rep3_raw_1_fastqc.html:md5,b23ba37dd04d68c809b93801548f6151",
-                "HBR_Rep3_raw_2_fastqc.html:md5,683d93fc4c19af349d5dad08b63427c4",
-                "UHR_Rep1_raw_1_fastqc.html:md5,7ca46231f8809480366ff758d3792032",
-                "UHR_Rep1_raw_2_fastqc.html:md5,7ff327160bc1f904b9ac202ad7a4494d",
-                "UHR_Rep2_raw_1_fastqc.html:md5,f3a526ba5a5c7a17ea82f1f98a157f88",
-                "UHR_Rep2_raw_2_fastqc.html:md5,d9e8d8a7ca2b5557272d18b9613ff3be",
-                "UHR_Rep3_raw_1_fastqc.html:md5,6ef5dd1cd5d404a5533ab8e75aeb84ec",
-                "UHR_Rep3_raw_2_fastqc.html:md5,e05cd36a75bc8ecc20140d6efe0b9e9e",
                 "expression.count_matrix.tsv:md5,33691517511fc661630e82c0c8a74c54",
                 "expression.gene_info.tsv:md5,6545a771bf4eda784e9da9d1ee9504ec",
                 "expression.lncrna_matrix.tsv:md5,9e69840560254aec9907fda3a954822b",
@@ -707,7 +693,7 @@
                 "transcripts.fasta.fai:md5,1bd197a86d7f53f2192dfe752dc400f1"
             ]
         ],
-        "timestamp": "2026-12-17T14:47:44.244097024",
+        "timestamp": "2026-12-18T15:34:43.206707336",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.04.3"

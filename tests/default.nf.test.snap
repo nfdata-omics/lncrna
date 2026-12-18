@@ -423,8 +423,6 @@
                 "sjdbList.out.tab:md5,b68c755904da66a73c30835811a7ec15",
                 "transcriptInfo.tab:md5,91991274eacab86dda6a04479ec873a3",
                 "versions.yml:md5,39cd253a717a85f96e4685e98744610a",
-                "all_samples.cis_results.tsv:md5,b3f8a5313ac25eeeba63dff3338a688d",
-                "all_samples.trans_results.tsv:md5,af396b0402f2809b67365cfd259ff3dc",
                 "reference.filtered.gtf:md5,8ef2a641fedf89ea9c6e7f88d7e3111d",
                 "reference.filtered.lncrna.gtf:md5,224c03bd7bddcee9b9f53b8cf5c26444",
                 "reference.filtered.protein_coding.gtf:md5,003e62cf6356af36980dd441084c8bd8",
@@ -475,12 +473,6 @@
                 "HBR_Rep2_2.merged.fastq.gz:md5,75ec3e6d7e2915b3e13c911007343c10",
                 "HBR_Rep3_1.merged.fastq.gz:md5,1727edf6592687ee835b3e41eb5b8826",
                 "HBR_Rep3_2.merged.fastq.gz:md5,cea78885c2098577ba28cfd6e709bdf5",
-                "HBR_Rep1_raw_1_fastqc.html:md5,bc3ee5f59f2834c31a40fc45ce6977b0",
-                "HBR_Rep1_raw_2_fastqc.html:md5,6caff722db4b39cb12866e1dace3bce7",
-                "HBR_Rep2_raw_1_fastqc.html:md5,486392993c902a7eacb0d98935b83a31",
-                "HBR_Rep2_raw_2_fastqc.html:md5,0e559612f0deda9c0b347f8a177dbeab",
-                "HBR_Rep3_raw_1_fastqc.html:md5,b23ba37dd04d68c809b93801548f6151",
-                "HBR_Rep3_raw_2_fastqc.html:md5,683d93fc4c19af349d5dad08b63427c4",
                 "expression.count_matrix.tsv:md5,eb6a8e183aa70e875d98140eba155a59",
                 "expression.gene_info.tsv:md5,6545a771bf4eda784e9da9d1ee9504ec",
                 "expression.lncrna_matrix.tsv:md5,58f646cd09e14b4d687a7baaf1ef7d0d",
@@ -515,7 +507,7 @@
                 "transcripts.fasta.fai:md5,1bd197a86d7f53f2192dfe752dc400f1"
             ]
         ],
-        "timestamp": "2026-12-17T14:20:03.682147163",
+        "timestamp": "2026-12-18T15:10:51.496895762",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "25.04.3"

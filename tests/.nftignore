@@ -29,3 +29,6 @@ pseudo_alignment/salmon/*/*/libParams/flenDist.txt
 pseudo_alignment/expression_tables/gene/all_samples.gene_*.tsv
 pseudo_alignment/expression_tables/transcripts/all_samples.transcript_*.tsv
 pseudo_alignment/summarized_experiment/*.rds
+qc/raw_fastqc/*_fastqc.html
+cis_trans/all_samples.cis_results.tsv
+cis_trans/all_samples.trans_results.tsv
