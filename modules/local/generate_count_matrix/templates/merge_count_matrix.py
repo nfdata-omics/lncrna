@@ -148,7 +148,7 @@ def main():
 
     print(f"Merging {len(count_files)} count files using {method} format...", file=sys.stderr)
 
-    count_matrix = merge_counts(count_files, method)
+    count_matrix = merge_counts(count_files, method).sort_index(axis=1)
 
     print("Extracting gene information from GTF...", file=sys.stderr)
     gene_info = parse_gtf_gene_info(gtf)

@@ -8,16 +8,16 @@ process DIFFERENTIAL_EXPRESSION {
     input:
     tuple val(meta), path(count_matrix)
     path design_file
-    val   contrast
-    val   LFC
-    val   FDR
-    val   min_count
-    val   min_total
-    val   correction_mode
-    val   batch
-    val   ruv_k
-    val   ruv_controls
-    val   top_genes
+    val   contrast_input    // contrast
+    val   lfc_input         // LFC
+    val   fdr_input         // FDR
+    val   min_count_input   // min_count
+    val   min_total_input   // min_total
+    val   correction_mode_input //correction_mode
+    val   batch_input       // batch
+    val   ruv_k_input       // ruv_k
+    val   ruv_controls_input    // ruv_controls
+    val   top_genes_input   // top_genes
     val de_method
 
     output:
@@ -42,17 +42,16 @@ process DIFFERENTIAL_EXPRESSION {
 
     script:
     def prefix          = task.ext.prefix ?: "${meta.id}"
-    def contrast        = task.ext.contrast ?: (meta.contrast ?: "")
-    def LFC             = task.ext.LFC ?: ""
-    def FDR             = task.ext.FDR ?: ""
-    def min_count        = task.ext.min_count ?: ""
-    def min_total        = task.ext.min_total ?: ""
-    def correction_mode  = task.ext.correction_mode ?: ""
-    def batch            = task.ext.batch ?: ""
-    def ruv_k            = task.ext.ruv_k ?: ""
-    def ruv_controls     = task.ext.ruv_controls ?: ""
-    def top_genes        = task.ext.top_genes ?: ""
-
+    def contrast        = task.ext.contrast ?: (contrast_input ?: (meta.contrast ?: ''))
+    def LFC             = task.ext.LFC ?: (lfc_input != null ? lfc_input : '')
+    def FDR             = task.ext.FDR ?: (fdr_input != null ? fdr_input : '')
+    def min_count       = task.ext.min_count ?: (min_count_input != null ? min_count_input : '')
+    def min_total       = task.ext.min_total ?: (min_total_input != null ? min_total_input : '')
+    def correction_mode = task.ext.correction_mode ?: (correction_mode_input ?: '')
+    def batch           = task.ext.batch ?: (batch_input ?: '')
+    def ruv_k           = task.ext.ruv_k ?: (ruv_k_input != null ? ruv_k_input : '')
+    def ruv_controls    = task.ext.ruv_controls ?: (ruv_controls_input ?: '')
+    def top_genes       = task.ext.top_genes ?: (top_genes_input != null ? top_genes_input : '')
     template 'differential_expression.R'
 
     stub:
