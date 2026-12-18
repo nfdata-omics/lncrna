@@ -8,7 +8,7 @@ process FILTER_BLAST_RESULTS {
 
     input:
     tuple val(meta), path(lncrna_fasta)         // tuple val(meta), path(fasta)
-    tuple val(meta), path(blast_hits)           // tuple val(meta), path(blast_hits)
+    tuple val(blast_meta), path(blast_hits)     //tuple val(meta), path(blast_hits)           // tuple val(meta), path(blast_hits)
 
     output:
     tuple val(meta), path("*.filtered.fa")     , emit: filtered_fasta

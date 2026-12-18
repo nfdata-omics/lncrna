@@ -32,6 +32,7 @@ include { CLASSIFY_LNCRNA                       } from '../modules/local/classif
 include { GTF_FILTER_PROTEIN_CODING             } from '../modules/local/gtf_filter_protein_coding'
 include { BAM_MARKDUPLICATES_PICARD             } from '../subworkflows/nf-core/bam_markduplicates_picard/main'
 include { FASTQC as FASTQC_TRIM                 } from '../modules/nf-core/fastqc/main'
+include { SAMTOOLS_FAIDX as SAMTOOLS_FAIDX_TRANSCRIPTS } from '../modules/nf-core/samtools/faidx/main'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -76,6 +77,7 @@ workflow LNCRNA {
     // ==========================================
 
     salmon_index_available = params.salmon_index || (!params.skip_pseudo_alignment && params.pseudo_aligner == 'salmon')
+    def ribo_tool = params.ribo_removal_tool ?: 'sortmerna'
 
     FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS (
         ch_samplesheet,
@@ -84,6 +86,7 @@ workflow LNCRNA {
         ch_gtf,
         ch_salmon_index,
         ch_sortmerna_index,
+        channel.empty(),
         ch_bbsplit_index,
         ch_ribo_db,
         params.skip_bbsplit,
@@ -93,19 +96,21 @@ workflow LNCRNA {
         params.skip_linting,
         !salmon_index_available,
         !params.sortmerna_index,
+        params.remove_ribo_rna && ribo_tool == 'bowtie2',
         params.trimmer,
         params.min_trimmed_reads,
         params.save_trimmed,
         false,
         params.remove_ribo_rna,
-        (params.ribo_removal_tool ?: 'sortmerna'),
+        ribo_tool,
         params.with_umi,
         params.umi_discard_read,
+        false,
         params.stranded_threshold,
         params.unstranded_threshold
     )
 
-    ch_multiqc_files                  = ch_multiqc_files.mix(FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS.out.multiqc_files)
+    ch_multiqc_files                  = ch_multiqc_files.mix(FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS.out.multiqc_files.map { _meta, report -> report })
     //ch_versions                       = ch_versions.mix(FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS.out.versions)
     ch_strand_inferred_filtered_fastq = FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS.out.reads
     ch_trim_read_count                = FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS.out.trim_read_count
@@ -126,6 +131,10 @@ workflow LNCRNA {
     // SUBWORKFLOW: Alignment with STAR and gene/transcript quantification with Salmon
     // ==========================================
 
+    ch_genome_fasta_fai = ch_fasta
+        .combine(ch_fai)
+        .map { fasta, fai -> tuple([id: 'genome'], fasta, fai) }
+        .first()
     ch_genome_bam          = channel.empty()
     ch_genome_bam_index    = channel.empty()
     ch_star_log            = channel.empty()
@@ -133,29 +142,50 @@ workflow LNCRNA {
     ch_transcriptome_bam   = channel.empty()
 
     if (!params.skip_alignment && params.aligner?.contains('star')) {
-        // Check if an AWS iGenome has been provided to use the appropriate version of STAR
-        def is_aws_igenome = false
-        if (params.fasta && params.gtf) {
-            if ((file(params.fasta).getName() - '.gz' == 'genome.fa') && (file(params.gtf).getName() - '.gz' == 'genes.gtf')) {
-                is_aws_igenome = true
-            }
-        }
+        ch_transcript_ref = ch_transcript_fasta
+            .map { fasta -> tuple([id: 'transcriptome'], fasta) }
+            .first()
+        SAMTOOLS_FAIDX_TRANSCRIPTS(ch_transcript_ref, [[:], []], false)
+        ch_transcript_fasta_fai = ch_transcript_ref
+            .join(SAMTOOLS_FAIDX_TRANSCRIPTS.out.fai)
+            .first()
 
         FASTQ_ALIGN_STAR(
-            FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS.out.reads,
-            ch_star_index.map { [ [:], it ] },
-            ch_gtf.map { [ [:], it ] },
+            ch_strand_inferred_filtered_fastq,
+            ch_star_index.map { index -> tuple([:], index) }.first(),
+            ch_gtf.map { gtf -> tuple([:], gtf) }.first(),
             params.star_ignore_sjdbgtf,
-            '',
-            params.seq_center ?: '',
-            ch_fasta.map { [ [:], it ] },
-            ch_transcript_fasta.map { [ [:], it ] }
+            ch_genome_fasta_fai,
+            ch_transcript_fasta_fai
         )
 
-        ch_genome_bam              = FASTQ_ALIGN_STAR.out.bam
-        ch_genome_bam_index        = FASTQ_ALIGN_STAR.out.bai
-        ch_transcriptome_bam       = FASTQ_ALIGN_STAR.out.bam_transcript
-        ch_transcriptome_bai       = FASTQ_ALIGN_STAR.out.bai_transcript
+        ch_genome_bam        = FASTQ_ALIGN_STAR.out.bam
+        ch_genome_bam_index  = FASTQ_ALIGN_STAR.out.index
+        ch_transcriptome_bam = FASTQ_ALIGN_STAR.out.bam_transcript
+
+        // Check if an AWS iGenome has been provided to use the appropriate version of STAR
+        // def is_aws_igenome = false
+        // if (params.fasta && params.gtf) {
+        //     if ((file(params.fasta).getName() - '.gz' == 'genome.fa') && (file(params.gtf).getName() - '.gz' == 'genes.gtf')) {
+        //         is_aws_igenome = true
+        //     }
+        // }
+
+        // FASTQ_ALIGN_STAR(
+        //     FASTQ_QC_TRIM_FILTER_SETSTRANDEDNESS.out.reads,
+        //     ch_star_index.map { [ [:], it ] },
+        //     ch_gtf.map { [ [:], it ] },
+        //     params.star_ignore_sjdbgtf,
+        //     '',
+        //     params.seq_center ?: '',
+        //     ch_fasta.map { [ [:], it ] },
+        //     ch_transcript_fasta.map { [ [:], it ] }
+        // )
+
+        // ch_genome_bam              = FASTQ_ALIGN_STAR.out.bam
+        // ch_genome_bam_index        = FASTQ_ALIGN_STAR.out.bai
+        // ch_transcriptome_bam       = FASTQ_ALIGN_STAR.out.bam_transcript
+        // ch_transcriptome_bai       = FASTQ_ALIGN_STAR.out.bai_transcript
         //ch_versions                = ch_versions.mix(FASTQ_ALIGN_STAR.out.versions)
 
         ch_multiqc_files = ch_multiqc_files
@@ -164,9 +194,9 @@ workflow LNCRNA {
             .mix(FASTQ_ALIGN_STAR.out.idxstats.collect{it[1]})
             .mix(FASTQ_ALIGN_STAR.out.log_final.collect{it[1]})
 
-        if (params.bam_csi_index) {
-            ch_genome_bam_index = FASTQ_ALIGN_STAR.out.csi
-        }
+        // if (params.bam_csi_index) {
+        //     ch_genome_bam_index = FASTQ_ALIGN_STAR.out.csi
+        // }
         //ch_versions = ch_versions.mix(FASTQ_ALIGN_STAR.out.versions)
 
         //
@@ -174,19 +204,29 @@ workflow LNCRNA {
         //
         if (params.with_umi) {
 
+            // BAM_DEDUP_UMI_STAR(
+            //     ch_genome_bam.join(ch_genome_bam_index, by: [0]),
+            //     ch_fasta.map { [ [:], it ] },
+            //     params.umi_dedup_tool,
+            //     params.umitools_dedup_stats,
+            //     params.bam_csi_index,
+            //     ch_transcriptome_bam,
+            //     ch_transcript_fasta.map { [ [:], it ] }
+            // )
+
             BAM_DEDUP_UMI_STAR(
                 ch_genome_bam.join(ch_genome_bam_index, by: [0]),
-                ch_fasta.map { [ [:], it ] },
+                ch_genome_fasta_fai,
                 params.umi_dedup_tool,
                 params.umitools_dedup_stats,
-                params.bam_csi_index,
                 ch_transcriptome_bam,
-                ch_transcript_fasta.map { [ [:], it ] }
+                ch_transcript_fasta_fai,
+                false
             )
 
-            ch_genome_bam        = BAM_DEDUP_UMI_STAR.out.bam
-            ch_transcriptome_bam = BAM_DEDUP_UMI_STAR.out.transcriptome_bam
-            ch_genome_bam_index  = BAM_DEDUP_UMI_STAR.out.bai
+            ch_genome_bam           = BAM_DEDUP_UMI_STAR.out.bam
+            ch_transcriptome_bam    = BAM_DEDUP_UMI_STAR.out.transcriptome_bam
+            ch_genome_bam_index     = BAM_DEDUP_UMI_STAR.out.index
             //ch_versions          = ch_versions.mix(BAM_DEDUP_UMI_STAR.out.versions)
 
             ch_multiqc_files = ch_multiqc_files
@@ -194,15 +234,17 @@ workflow LNCRNA {
 
         } else {
             if (params.markduplicates) {
-                BAM_MARKDUPLICATES_PICARD(
-                    ch_genome_bam,
-                    ch_fasta.map { [ [:], it ] },
-                    ch_fai.map { [ [:], it ] }
-                )
+                // BAM_MARKDUPLICATES_PICARD(
+                //     ch_genome_bam,
+                //     ch_fasta.map { [ [:], it ] },
+                //     ch_fai.map { [ [:], it ] }
+                // )
+                // ch_genome_bam       = BAM_MARKDUPLICATES_PICARD.out.bam
+                // ch_genome_bam_index = params.bam_csi_index ? BAM_MARKDUPLICATES_PICARD.out.csi : BAM_MARKDUPLICATES_PICARD.out.bai
 
+                BAM_MARKDUPLICATES_PICARD(ch_genome_bam, ch_genome_fasta_fai)
                 ch_genome_bam       = BAM_MARKDUPLICATES_PICARD.out.bam
-                ch_genome_bam_index = params.bam_csi_index ? BAM_MARKDUPLICATES_PICARD.out.csi : BAM_MARKDUPLICATES_PICARD.out.bai
-
+                ch_genome_bam_index = BAM_MARKDUPLICATES_PICARD.out.index
                 ch_multiqc_files = ch_multiqc_files
                     .mix(BAM_MARKDUPLICATES_PICARD.out.metrics.collect{it[1]})
                     .mix(BAM_MARKDUPLICATES_PICARD.out.stats.collect{it[1]})
@@ -222,20 +264,29 @@ workflow LNCRNA {
     // SUBWORKFLOW: Alignment with HISAT2
     // ==========================================
     if (!params.skip_alignment && params.aligner == 'hisat2') {
-        FASTQ_ALIGN_HISAT2 (
+        FASTQ_ALIGN_HISAT2(
             ch_strand_inferred_filtered_fastq,
-            ch_hisat2_index.map { [ [:], it ] },
-            ch_splicesites.map { [ [:], it ] },
-            ch_fasta.map { [ [:], it ] }
+            ch_hisat2_index.map { index -> tuple([:], index) }.first(),
+            ch_splicesites.map { splicesites -> tuple([:], splicesites) }.first(),
+            ch_genome_fasta_fai,
+            params.save_unaligned
         )
-        ch_genome_bam          = FASTQ_ALIGN_HISAT2.out.bam
-        ch_genome_bam_index    = FASTQ_ALIGN_HISAT2.out.bai
-        ch_unaligned_sequences = FASTQ_ALIGN_HISAT2.out.fastq
+        ch_genome_bam       = FASTQ_ALIGN_HISAT2.out.bam
+        ch_genome_bam_index = FASTQ_ALIGN_HISAT2.out.index
+        // FASTQ_ALIGN_HISAT2 (
+        //     ch_strand_inferred_filtered_fastq,
+        //     ch_hisat2_index.map { [ [:], it ] },
+        //     ch_splicesites.map { [ [:], it ] },
+        //     ch_fasta.map { [ [:], it ] }
+        // )
+        // ch_genome_bam          = FASTQ_ALIGN_HISAT2.out.bam
+        // ch_genome_bam_index    = FASTQ_ALIGN_HISAT2.out.bai
+        // ch_unaligned_sequences = FASTQ_ALIGN_HISAT2.out.fastq
         ch_multiqc_files = ch_multiqc_files.mix(FASTQ_ALIGN_HISAT2.out.summary.collect{it[1]})
 
-        if (params.bam_csi_index) {
-            ch_genome_bam_index = FASTQ_ALIGN_HISAT2.out.csi
-        }
+        // if (params.bam_csi_index) {
+        //     ch_genome_bam_index = FASTQ_ALIGN_HISAT2.out.csi
+        // }
         //ch_versions = ch_versions.mix(FASTQ_ALIGN_HISAT2.out.versions)
 
         //
@@ -243,34 +294,48 @@ workflow LNCRNA {
         //
 
         if (params.with_umi) {
-
             BAM_DEDUP_UMI_HISAT2(
                 ch_genome_bam.join(ch_genome_bam_index, by: [0]),
-                ch_fasta.map { [ [:], it ] },
+                ch_genome_fasta_fai,
                 params.umi_dedup_tool,
                 params.umitools_dedup_stats,
-                params.bam_csi_index,
-                ch_transcriptome_bam,
-                ch_transcript_fasta.map { [ [:], it ] }
+                channel.empty(),
+                [[:], [], []],
+                false
             )
 
-            ch_genome_bam        = BAM_DEDUP_UMI_HISAT2.out.bam
-            ch_genome_bam_index  = BAM_DEDUP_UMI_HISAT2.out.bai
+            ch_genome_bam       = BAM_DEDUP_UMI_HISAT2.out.bam
+            ch_genome_bam_index = BAM_DEDUP_UMI_HISAT2.out.index
+            // BAM_DEDUP_UMI_HISAT2(
+            //     ch_genome_bam.join(ch_genome_bam_index, by: [0]),
+            //     ch_fasta.map { [ [:], it ] },
+            //     params.umi_dedup_tool,
+            //     params.umitools_dedup_stats,
+            //     params.bam_csi_index,
+            //     ch_transcriptome_bam,
+            //     ch_transcript_fasta.map { [ [:], it ] }
+            // )
+
+            // ch_genome_bam        = BAM_DEDUP_UMI_HISAT2.out.bam
+            // ch_genome_bam_index  = BAM_DEDUP_UMI_HISAT2.out.bai
             //ch_versions          = ch_versions.mix(BAM_DEDUP_UMI_HISAT2.out.versions)
 
             ch_multiqc_files = ch_multiqc_files
                 .mix(BAM_DEDUP_UMI_HISAT2.out.multiqc_files)
         } else {
             if (params.markduplicates) {
-                BAM_MARKDUPLICATES_PICARD(
-                    ch_genome_bam,
-                    ch_fasta.map { [ [:], it ] },
-                    ch_fai.map { [ [:], it ] }
-                )
+                // BAM_MARKDUPLICATES_PICARD(
+                //     ch_genome_bam,
+                //     ch_fasta.map { [ [:], it ] },
+                //     ch_fai.map { [ [:], it ] }
+                // )
+
+                // ch_genome_bam       = BAM_MARKDUPLICATES_PICARD.out.bam
+                // ch_genome_bam_index = params.bam_csi_index ? BAM_MARKDUPLICATES_PICARD.out.csi : BAM_MARKDUPLICATES_PICARD.out.bai
+                BAM_MARKDUPLICATES_PICARD(ch_genome_bam, ch_genome_fasta_fai)
 
                 ch_genome_bam       = BAM_MARKDUPLICATES_PICARD.out.bam
-                ch_genome_bam_index = params.bam_csi_index ? BAM_MARKDUPLICATES_PICARD.out.csi : BAM_MARKDUPLICATES_PICARD.out.bai
-
+                ch_genome_bam_index = BAM_MARKDUPLICATES_PICARD.out.index
                 ch_multiqc_files = ch_multiqc_files
                     .mix(BAM_MARKDUPLICATES_PICARD.out.metrics.collect{it[1]})
                     .mix(BAM_MARKDUPLICATES_PICARD.out.stats.collect{it[1]})
@@ -315,7 +380,8 @@ workflow LNCRNA {
             .map {
                 tsv_data ->
                     def header = ["Sample", "STAR uniquely mapped reads (%)"]
-                    sample_status_header_multiqc.text + multiqcTsvFromList(tsv_data, header)
+                    ([header.join('\t')] + tsv_data).join('\n') + '\n'
+                    //sample_status_header_multiqc.text + multiqcTsvFromList(tsv_data, header)
             }
             .set { ch_fail_mapping_multiqc }
         ch_multiqc_files = ch_multiqc_files.mix(ch_fail_mapping_multiqc.collectFile(name: 'fail_mapped_samples_mqc.tsv'))
@@ -412,7 +478,8 @@ workflow LNCRNA {
             false,
             params.salmon_quant_libtype ?: '',
             params.kallisto_quant_fraglen ?: 150,
-            params.kallisto_quant_fraglen_sd ?: 20
+            params.kallisto_quant_fraglen_sd ?: 20,
+            false
         )
         ch_lncrna_gene_counts = QUANTIFY_PSEUDO_ALIGNMENT.out.counts_gene_length_scaled
         ch_lncrna_tpm = QUANTIFY_PSEUDO_ALIGNMENT.out.tpm_gene

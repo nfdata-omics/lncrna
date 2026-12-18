@@ -1,0 +1,42 @@
+nextflow_pipeline {
+    name "Test pipeline with six RNA-seq samples"
+    script "../main.nf"
+    profile "test_full"
+    tag "pipeline"
+
+    test("-profile test_full") {
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            assert workflow.success
+
+            def matrix = new File("$outputDir/quantification/expression_tables/expression.lncrna_matrix.tsv")
+            assert matrix.isFile()
+
+            def samples = matrix.readLines('UTF-8').first().split('\t', -1).drop(1)
+            assert samples.size() == 6
+            assert (samples as Set) == ([
+                'HBR_Rep1', 'HBR_Rep2', 'HBR_Rep3',
+                'UHR_Rep1', 'UHR_Rep2', 'UHR_Rep3'
+            ] as Set)
+
+            def stableNames = getAllFilesFromDir(
+                params.outdir,
+                relative: true,
+                includeDir: true,
+                ignore: ['pipeline_info/*.{html,json,txt}']
+            )
+            def stableFiles = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
+
+            assert snapshot(
+                removeNextflowVersion("$outputDir/pipeline_info/lncrna_software_mqc_versions.yml"),
+                stableNames,
+                stableFiles
+            ).match()
+        }
+    }
+}

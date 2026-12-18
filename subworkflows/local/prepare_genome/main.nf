@@ -158,7 +158,7 @@ workflow PREPARE_GENOME {
         }
 
         CUSTOM_CATADDITIONALFASTA (
-            ch_fasta.combine(ch_gtf).map { fasta, gtf -> [ [:], fasta, gtf ] },
+            ch_fasta.combine(ch_gtf).map { fasta_file, gtf_file -> [ [:], fasta_file, gtf_file ] }, //ch_fasta.combine(ch_gtf).map { fasta, gtf -> [ [:], fasta, gtf ] },
             ch_add_fasta.map { [ [:], it ] },
             biotype
         )
@@ -204,23 +204,31 @@ workflow PREPARE_GENOME {
         if (gtf || gff) {
             ch_gtf_fasta_inputs = ch_gtf_validated // ch_gtf_to_use
                 .combine(ch_fasta)
-                .map { gtf, fasta -> [ [id:'transcripts'], gtf, fasta] }
-                .multiMap { meta, gtf, fasta ->
-                    gtf_input: [meta, gtf]
-                    fasta_input: fasta
+                .map { gtf_file, fasta_file -> [ [id:'transcripts'], gtf_file, fasta_file ] } //.map { gtf, fasta -> [ [id:'transcripts'], gtf, fasta] }
+                .multiMap { meta, gtf_file, fasta_file -> //.multiMap { meta, gtf, fasta ->
+                    gtf_input: [meta, gtf_file]
+                    fasta_input: fasta_file
                 }
 
             FASTA_EXTRACT_TRANSCRIPTS (
                 ch_gtf_fasta_inputs.gtf_input,
                 ch_gtf_fasta_inputs.fasta_input
             )
-            ch_transcript_fasta = FASTA_EXTRACT_TRANSCRIPTS.out.gffread_fasta.map { meta, fasta ->
-                if (fasta instanceof List) {
+            // ch_transcript_fasta = FASTA_EXTRACT_TRANSCRIPTS.out.gffread_fasta.map { meta, fasta ->
+            //     if (fasta instanceof List) {
+            //         def expected = (meta?.id ? "${meta.id}.fasta" : null)
+            //         def chosen = expected ? fasta.find { it.getName() == expected } : fasta.find { it.getName().endsWith('.fasta') }
+            //         return chosen ?: fasta[0]
+            //     }
+            //     return fasta
+            // }
+            ch_transcript_fasta = FASTA_EXTRACT_TRANSCRIPTS.out.gffread_fasta.map { meta, fasta_file ->
+                if (fasta_file instanceof List) {
                     def expected = (meta?.id ? "${meta.id}.fasta" : null)
-                    def chosen = expected ? fasta.find { it.getName() == expected } : fasta.find { it.getName().endsWith('.fasta') }
-                    return chosen ?: fasta[0]
+                    def chosen = expected ? fasta_file.find { it.getName() == expected } : fasta_file.find { it.getName().endsWith('.fasta') }
+                    return chosen ?: fasta_file[0]
                 }
-                return fasta
+                return fasta_file
             }
             // ch_versions = ch_versions.mix(FASTA_EXTRACT_TRANSCRIPTS.out.versions)
         } else {
@@ -315,13 +323,13 @@ workflow PREPARE_GENOME {
     ch_sortmerna_index = Channel.empty()
     ch_rrna_fastas = Channel.empty()
 
-    if ('sortmerna' in prepare_tool_indices) {
-        ribo_db = file(ribo_database_manifest)
-
-        // SortMeRNA needs the rRNAs even if we're providing the index
-        ch_rrna_fastas = Channel.from(ribo_db.readLines())
+    if ('sortmerna' in prepare_tool_indices || (remove_ribo_rna && params.ribo_removal_tool == 'bowtie2')) {
+        def ribo_db = file(ribo_database_manifest, checkIfExists: true)
+        ch_rrna_fastas = channel.fromList(ribo_db.readLines())
             .map { row -> file(row, checkIfExists: true) }
+    }
 
+    if ('sortmerna' in prepare_tool_indices) {
         if (sortmerna_index) {
             if (sortmerna_index.endsWith('.tar.gz')) {
                 ch_sortmerna_index = UNTAR_SORTMERNA_INDEX ( [ [:], sortmerna_index ] ).untar.map { it[1] }
@@ -449,7 +457,7 @@ workflow PREPARE_GENOME {
 
     ch_gtf_fasta_inputs_prot = ch_gtf
         .combine(ch_fasta)
-        .map { gtf, fasta -> [ [id:'proteins'], gtf, fasta ] }
+        .map { gtf_file, fasta_file -> [ [id:'proteins'], gtf_file, fasta_file ] } //.map { gtf, fasta -> [ [id:'proteins'], gtf, fasta ] }
         .multiMap { meta, gtf_file, fasta_file ->
             gtf_input: [ meta, gtf_file ]
             fasta_input: fasta_file

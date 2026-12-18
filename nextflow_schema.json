@@ -154,11 +154,11 @@
             "type": "object",
             "description": "Options for read counting",
             "properties": {
-                "counts": {
+                "counts_method": {
                     "type": "string",
                     "default": "featurecounts",
                     "description": "Counting method to use",
-                    "enum": ["featurecounts", "htseq", "kallisto", "salmon"],
+                    "enum": ["featurecounts", "htseq"],
                     "help_text": "Choose between 'featurecounts' (default) or 'htseq' for read counting."
                 },
                 "featurecounts_group_type": {
@@ -196,7 +196,6 @@
                     "exists": true,
                     "mimetype": "text/plain",
                     "fa_icon": "fas fa-database",
-                    "default": "${projectDir}/workflows/lncrna/assets/rrna-db-defaults.txt",
                     "description": "Text file containing paths to fasta files (one per line) that will be used to create the database for SortMeRNA.",
                     "help_text": "By default, [rRNA databases](https://github.com/biocore/sortmerna/tree/master/data/rRNA_databases) defined in the SortMeRNA GitHub repo are used. You can see an example in the pipeline Github repository in `assets/rrna-default-dbs.txt`.\nPlease note that commercial/non-academic entities require [`licensing for SILVA`](https://www.arb-silva.de/silva-license-information) for these default databases."
                 },
@@ -296,6 +295,11 @@
                 },
                 "extra_fastp_args": {
                     "type": "string"
+                },
+                "skip_min_trimmed_filter": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Reserved option for bypassing the minimum trimmed-read filter."
                 }
             }
         },
@@ -313,6 +317,18 @@
                 },
                 "feelnc_mrna_ref": {
                     "type": "string"
+                },
+                "skip_cpat": {
+                    "type": "boolean",
+                    "description": "Skip coding potential prediction with CPAT."
+                },
+                "skip_feelnc": {
+                    "type": "boolean",
+                    "description": "Skip coding potential prediction with FEELnc."
+                },
+                "skip_plek": {
+                    "type": "boolean",
+                    "description": "Skip coding potential prediction with PLEK."
                 }
             }
         },
@@ -326,16 +342,54 @@
                     "type": "string",
                     "default": "DESeq2"
                 },
-                "padj_cutoff": {
+                "fdr": {
                     "type": "number",
                     "default": 0.05
                 },
-                "design": {
+                "design_file": {
                     "type": "string"
                 },
-                "lfc_cutoff": {
+                "lfc": {
+                    "type": "number",
+                    "default": 0.5
+                },
+                "contrast": {
+                    "type": "string",
+                    "description": "Conditions to compare in treatment:control format."
+                },
+                "min_count": {
                     "type": "integer",
-                    "default": 1
+                    "default": 3,
+                    "description": "Minimum count threshold for filtering low-expression features."
+                },
+                "min_total": {
+                    "type": "integer",
+                    "default": 15,
+                    "description": "Minimum total count across samples for filtering low-expression features."
+                },
+                "correction_mode": {
+                    "type": "string",
+                    "default": "none",
+                    "description": "Adjustment mode for differential expression (none, batch, or ruv)."
+                },
+                "batch": {
+                    "type": "string",
+                    "description": "Column in the design file used for batch adjustment."
+                },
+                "ruv_k": {
+                    "type": "integer",
+                    "default": 1,
+                    "description": "Number of unwanted factors to estimate with RUV."
+                },
+                "ruv_controls": {
+                    "type": "string",
+                    "default": "auto",
+                    "description": "Control gene selection for RUV (auto or a path to a control gene list)."
+                },
+                "top_genes": {
+                    "type": "integer",
+                    "default": 100,
+                    "description": "Number of top genes to include in the differential expression heatmap."
                 }
             }
         },
@@ -376,6 +430,16 @@
                 "filter_lncrna_gtf": {
                     "type": "boolean",
                     "default": true
+                },
+                "skip_linting": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Skip FASTQ validation with fq lint."
+                },
+                "extra_fqlint_args": {
+                    "type": "string",
+                    "default": "--disable-validator P001",
+                    "description": "Additional command-line arguments passed to fq lint."
                 }
             }
         },
@@ -412,7 +476,10 @@
                 },
                 "pseudo_aligner": {
                     "type": "string",
-                    "default": "salmon"
+                    "default": "salmon",
+                    "description": "Pseudo Aligner method to use",
+                    "enum": ["salmon", "kallisto"],
+                    "help_text": "Choose between 'Salmon' (default) or 'Kallisto'."
                 },
                 "pseudo_aligner_kmer_size": {
                     "type": "integer",
@@ -655,13 +722,6 @@
                     "fa_icon": "fas fa-palette",
                     "hidden": true
                 },
-                "hook_url": {
-                    "type": "string",
-                    "description": "Incoming hook URL for messaging service",
-                    "fa_icon": "fas fa-people-group",
-                    "help_text": "Incoming hook URL for messaging service. Currently, MS Teams and Slack are supported.",
-                    "hidden": true
-                },
                 "multiqc_config": {
                     "type": "string",
                     "format": "file-path",
@@ -691,7 +751,7 @@
                     "type": "string",
                     "fa_icon": "far fa-check-circle",
                     "description": "Base URL or local path to location of pipeline test dataset files",
-                    "default": "https://raw.githubusercontent.com/nf-core/test-datasets/",
+                    "default": "https://raw.githubusercontent.com/nfdata-omics/test-datasets/refs/heads/lncrna/",
                     "hidden": true
                 },
                 "trace_report_suffix": {

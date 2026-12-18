@@ -6,21 +6,21 @@
                     "genome.filtered.gtf:md5,aa8b2aa1e0b5fbbba3b04d471e1b0535"
                 ],
                 "1": [
-                    "versions.yml:md5,4adf55ec05d247fd6d253459bd80856f"
+                    "versions.yml:md5,d820c974587259f2b7f192b7f460f785"
                 ],
                 "genome_gtf": [
                     "genome.filtered.gtf:md5,aa8b2aa1e0b5fbbba3b04d471e1b0535"
                 ],
                 "versions": [
-                    "versions.yml:md5,4adf55ec05d247fd6d253459bd80856f"
+                    "versions.yml:md5,d820c974587259f2b7f192b7f460f785"
                 ]
             }
         ],
+        "timestamp": "2026-12-18T14:57:26.660473816",
         "meta": {
-            "nf-test": "0.8.4",
-            "nextflow": "24.04.2"
-        },
-        "timestamp": "2024-06-21T11:47:56.314297"
+            "nf-test": "0.9.5",
+            "nextflow": "25.04.3"
+        }
     },
     "sarscov2 - fasta - gtf - stub": {
         "content": [
@@ -39,10 +39,10 @@
                 ]
             }
         ],
+        "timestamp": "2026-12-18T14:57:42.744903269",
         "meta": {
-            "nf-test": "0.8.4",
-            "nextflow": "24.04.2"
-        },
-        "timestamp": "2024-06-21T11:48:19.085835"
+            "nf-test": "0.9.5",
+            "nextflow": "25.04.3"
+        }
     }
 }
